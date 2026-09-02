@@ -193,6 +193,11 @@ function getBID(workflowPath) {
   return stringOut.replace(/\n$/, "")
 }
 
+function folderMessage(folderCount, folderType) {
+  const plurality = folderCount === 1 ? "folder" : "folders"
+  return `${folderCount} ${folderType} ${plurality}`
+}
+
 // Main
 const dataDir = $("~/Library/Application Support/Alfred/Workflow Data").stringByExpandingTildeInPath.js
 const cacheDir = $("~/Library/Caches/com.runningwithcrayons.Alfred/Workflow Data").stringByExpandingTildeInPath.js
@@ -225,7 +230,7 @@ if (outdatedNumber === 0) {
 } else {
   JSON.stringify({ items: [{
     title: `Found Outdated Data for ${outdatedNumber} Workflows`,
-    subtitle: `${outdatedDataBIDs.length} data folders and ${outdatedCacheBIDs.length} cache folders`,
+    subtitle: `${folderMessage(outdatedDataBIDs.length, "data")} and ${folderMessage(outdatedCacheBIDs.length, "cache")}`,
     arg: deletableDirs
   }]})
 }</string>
@@ -262,16 +267,22 @@ if (outdatedNumber === 0) {
 				<string>function run(argv) {
   const joinedData = argv.reduce((acc, curr) =&gt; {
     const bid = $(curr).lastPathComponent.js
-    if (!acc.hasOwnProperty(bid)) acc[bid] = {}
-    curr.split("/")[4] === "Caches" ? acc[bid]["cache"] = true : acc[bid]["data"] = true
+    acc[bid] ??= {}
+    acc[bid][curr.split("/")[4] === "Caches" ? "cache" : "data"] = true
     return acc
   }, {})
 
-  return Object.entries(joinedData).sort().flatMap(entry =&gt; [
-    `* \`${entry[0]}\``,               // Line for BID
-    entry[1].data ?  "  * Data"  : [], // Line if data folder exists
-    entry[1].cache ? "  * Cache" : []  // Line if cache folder exists
-  ]).join("\n")
+  const tableHeader = "| Workflow | Data | Cache |\n| -------- | :--: | :---: |"
+
+  const tableRows = Object.entries(joinedData).sort().flatMap(entry =&gt; {
+    const bid = entry[0]
+    const data = entry[1].data ? "✓" : ""
+    const cache = entry[1].cache ? "✓" : ""
+
+    return `| ${bid} | ${data} | ${cache} |`
+  })
+
+  return `${tableHeader}\n${tableRows.join("\n")}`
 }</string>
 				<key>scriptargtype</key>
 				<integer>1</integer>
